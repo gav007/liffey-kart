@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Liffey Kart</title>
+<meta property="og:title" content="Liffey Kart">
+<meta property="og:description" content="Race around Dublin. Turn your phone sideways and go.">
+<meta property="og:image" content="https://gav007.github.io/liffey-kart/icon-512.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#101730">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="phone.css">
+<style>html,body{height:100%;margin:0;background:#0c0c18;overflow:hidden}body{display:grid;place-items:center}canvas{display:block}</style>
+<canvas id="game" width="640" height="448" aria-label="Liffey Kart, a Dublin kart racing game"></canvas>
+<script src="core.js"></script>
+<script src="tracks.js"></script>
+<script src="sim.js"></script>
+<script src="sprites.js"></script>
+<script src="render.js"></script>
+<script src="share.js"></script>
+<script>
+if(LK.SHARE===false)document.write('<script src="clip.js"><\/script>')
+if(location.protocol==='https:' || location.protocol==='http:' && ['localhost','127.0.0.1','[::1]'].includes(location.hostname)){
+  const link=document.createElement('link')
+  link.rel='manifest'
+  link.href='manifest.webmanifest'
+  document.head.append(link)
+  navigator.serviceWorker?.register('sw.js',{updateViaCache:'none'}).catch(console.warn)
+}
+</script>
+<script src="my-sounds.js"></script>
+<script src="audio.js"></script>
+<script src="phone.js"></script>
+<script src="main.js"></script>
+</html>

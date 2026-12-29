@@ -1,0 +1,118 @@
+main {display:none}
+.phone, .phone * {
+  box-sizing:border-box; touch-action:none; overscroll-behavior:none;
+  user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+  -webkit-tap-highlight-color:transparent; -webkit-text-size-adjust:100%;
+}
+.phone #game {position:fixed;inset:0;width:100%!important;height:100%!important;image-rendering:pixelated}
+.phone main {
+  --ink:#101730; --gold:#ffbf35; --cream:#fff7df; --gap:clamp(5px,2vh,12px);
+  position:fixed;inset:0;display:flex;flex-direction:column;gap:var(--gap);
+  padding:max(2vh,env(safe-area-inset-top)) max(3vw,env(safe-area-inset-right)) max(3vh,env(safe-area-inset-bottom)) max(3vw,env(safe-area-inset-left));
+  background:linear-gradient(#0c163bba,#11205180 55%,#101730e8);
+  color:var(--cream);font:bold clamp(14px,min(2.4vw,4.7vh),26px)/1.12 Arial,sans-serif;
+}
+.phone button,.scores>div {
+  font:inherit; font-weight:900;color:inherit; text-transform:uppercase;
+  background:#15244df5;border:2px solid #758fba;border-radius:12px;
+  padding:.25em .6em;box-shadow:0 3px 0 #090e24;min-height:0;
+}
+.phone button>* {pointer-events:none}
+.phone b,.phone strong {color:var(--gold);font-weight:1000}
+.phone small {display:block;font-size:.81em;font-weight:600;text-transform:none}
+.phone button:active,.phone .gold,.phone .chosen {background:var(--gold);border-color:#fff1b5;color:var(--ink)}
+.phone header {height:clamp(42px,13vh,76px);display:grid;grid-template-columns:24% auto 24%;align-items:center;text-align:center}
+.phone header button {justify-self:start;height:100%;min-width:46px;font-size:.9em}
+.phone header button:last-child {justify-self:end}
+.phone #full {font-size:1.55em;line-height:1;padding:0 .35em}
+.phone h1 {font-size:1.48em;font-style:italic;font-weight:1000;text-transform:uppercase;text-shadow:0 3px #101730;margin:0}
+.phone section,.phone .title,.phone .podium {margin:auto;text-align:center}
+.phone section strong {font-size:6em}
+.phone .title {display:flex;flex-direction:column;align-items:center;margin:0 auto}
+.phone .title strong {font-size:min(10vw,16vh);letter-spacing:-.06em;line-height:1;color:white;font-style:italic;text-shadow:0 5px #101730}
+.phone .title canvas,.phone .podium canvas {height:37vh;margin:auto}
+.phone .title button {height:14vh;width:40vw}
+.phone .list,.phone .pause {margin:auto;width:min(60vw,110vh);height:70%;display:grid;grid-auto-rows:1fr;gap:var(--gap)}
+.phone .list button:first-child {border-color:var(--gold)}
+.phone .pause {width:75%;grid-template-columns:1fr 1fr}
+.phone .pause .gold {grid-column:span 2}
+.phone .cups,.phone .tracks,.phone .garage,.phone .drivers,.phone .scores {
+  flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,1fr);grid-auto-rows:1fr;gap:var(--gap)
+}
+.phone .cups {grid-template-columns:repeat(4,1fr)}
+.phone .cup {display:grid;grid-template-rows:3.5vh 1.4fr 1.15fr repeat(5,1fr);grid-template-columns:100%;align-items:center;padding:0 .14em 1.6vh;overflow:hidden}
+.phone .cup b {font-size:2em;line-height:1;font-style:italic;color:white;letter-spacing:-.05em}
+.phone .cup strong {font-size:min(2.1vw,5vh);line-height:1.04;letter-spacing:-.04em}
+.phone .cup span {font-size:clamp(12px,1.63vw,4.1vh);text-wrap:balance;font-weight:bold;letter-spacing:-.025em}
+.phone .cup:before {content:'';height:100%;width:110%;justify-self:center;background:repeating-conic-gradient(var(--gold) 0 25%,var(--ink) 0 50%) 0 0/4vh 4vh}
+.phone .cup:active strong,.phone .cup:active b {color:inherit}
+.phone .tracks button {font-size:.92em}
+.phone .garage {grid-template-columns:2.4fr 1fr}
+.phone .drivers {grid-template-columns:repeat(4,1fr);gap:1.7vh}
+.phone .drivers button {display:flex;align-items:center;flex-direction:column;justify-content:center;padding:0;font-size:clamp(12px,1.86vw,3.8vh);letter-spacing:-.035em}
+.phone .drivers canvas {height:75%;min-height:0;max-width:95%;object-fit:contain}
+.phone aside,.phone article,.phone .guide {
+  background:#101730f5;border-radius:12px;display:flex;flex-direction:column;justify-content:space-evenly;padding:0 1em;
+  font-size:.9em;min-height:0
+}
+.phone aside {padding:0 .65em;font-size:clamp(12px,1.85vw,4vh)}
+.phone aside strong {font-size:1.4em;font-style:italic}
+.phone aside label {display:flex;justify-content:space-between}
+.phone aside i {width:55%;height:.9em;background:repeating-linear-gradient(90deg,transparent 0 17%,#101730 17% 20%),linear-gradient(90deg,var(--gold) calc(var(--v)*20%),#425077 0)}
+.phone aside button {height:18%;font-size:1.25em}
+.phone article {flex:1;font-size:1.05em;line-height:1.24}
+.phone p {margin:0}
+.phone .guide {flex:1;display:grid;grid-template-columns:9vh 20% 1fr;align-items:center;gap:1vw;font-size:min(2.2vw,4.25vh)}
+.phone .guide canvas,.phone .scores canvas {height:9vh}
+.phone .scores {grid-auto-flow:column;grid-template-rows:repeat(4,1fr);font-size:.86em}
+.phone .scores>div {display:flex;gap:.3em;align-items:center}
+.phone .scores b {margin-left:auto}
+.phone .chosen b {color:inherit}
+.phone .podium {display:flex;gap:4vw}
+.phone .live {
+  --size:clamp(56px,min(11vw,22vh),110px);
+  position:fixed;top:max(2.5vh,env(safe-area-inset-top));bottom:max(6vh,env(safe-area-inset-bottom));
+  left:max(2.6vw,env(safe-area-inset-left));right:max(2.6vw,env(safe-area-inset-right));
+  padding:0;background:none;text-shadow:0 2px 2px #090e22;
+}
+.live>* {position:absolute}
+.live button,.live .stats,.live .clock,.live .banner {
+  border-radius:12px;background:#0d1832c9;padding:.42em .68em;font-variant-numeric:tabular-nums;
+}
+.live .stats,.live .clock,.live .banner {display:flex;align-items:center;height:clamp(36px,11vh,64px);font-size:.92em;white-space:pre}
+.live .stats strong {font-size:1.4em;font-style:italic;margin-right:.56em}
+.live .clock {right:calc(max(44px,11vh) + 1vw);color:var(--gold)}
+.live #pause {right:0;width:max(44px,11vh);height:max(44px,11vh);padding:0;border-color:white}
+.live #map {top:14vh;width:min(26vh,15vw);height:auto}
+.live .banner {left:50%;transform:translateX(-50%);color:var(--gold);font-size:.85em}
+.live .banner:empty {display:none}
+.live .turn,.live .actions {display:grid;grid-template-columns:repeat(2,var(--size));gap:3vh;bottom:0}
+.live .actions {right:0;align-items:end}
+.live button[data-drive] {padding:0;height:var(--size);background:#10173083;border:3px solid #ffffffdf;border-radius:50%;text-shadow:0 2px 3px #101730;font-size:calc(var(--size)*.22);color:white}
+.live .turn button {border-radius:29%;font-size:calc(var(--size)*.52)}
+.live #stick {grid-column:span 2;border-radius:100px;display:flex;align-items:center;justify-content:space-around}
+.live #stick i {width:calc(var(--size)*.75);height:75%;border-radius:50%;background:#ffbf35da;border:3px solid white;transform:translateX(var(--tilt,0))}
+.live #brake {height:calc(var(--size)*.74);border-radius:18px;font-size:calc(var(--size)*.19)}
+.live #hop,.live #gas {border-color:var(--gold);background:#162e7099;font-size:calc(var(--size)*.28)}
+.live #hop small {font-size:.55em}
+.live #item {font-size:calc(var(--size)*.20)}
+.live #item canvas {height:55%;margin:0 auto}
+.live #item.ready {background:#0d1832bf;border-color:#82ebff}
+.live button[data-drive].held {background:#ffbf35dc;color:#101730;text-shadow:none;box-shadow:inset 0 0 0 4px #101730}
+.live .auto #hop {grid-area:1/2/3/3;align-self:center}
+@media(max-height:300px){
+  .phone main:not(.live){padding-top:2px;padding-bottom:5px}
+  .phone .tracks{gap:4px}
+  .phone .cup span{font-size:11px}
+  .phone .cup strong{font-size:13px}
+  .phone .guide{font-size:11px}
+  .phone .garage aside{font-size:11px}
+  .phone .drivers button{font-size:11px}
+}
+@media(max-width:700px) and (min-height:301px){
+  .phone .cup b {font-size:1.45em}
+  .phone .cup strong {font-size:14px}
+  .phone .guide {font-size:12px}
+  .phone .live .banner {font-size:11px;max-width:40vw;white-space:normal;text-align:center}
+}
+.phone .rotate {background:#101730}
