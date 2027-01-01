@@ -12,7 +12,7 @@ LK.mix=(a,b,t)=>{let o=0xff000000;for(const s of [0,8,16])o|=Math.round((a>>>s&2
 LK.clock=f=>{const c=Math.floor(f*100/60),m=Math.floor(c/6000),s=Math.floor(c/100)%60;return m+"'"+String(s).padStart(2,'0')+'"'+String(c%100).padStart(2,'0')}
 
 // Surfaces
-LK.S={ROAD:0,ROUGH:1,DEEP:2,COBBLE:3,WATER:4,WALL:5,BOOST:6,JUMP:7,OIL:8,PUDDLE:9,TIDE:10,WET:11,WETCOBBLE:12,SAND:13,BOARD:14,RAIL:15}
+LK.S={ROAD:0,ROUGH:1,DEEP:2,COBBLE:3,WATER:4,WALL:5,BOOST:6,JUMP:7,OIL:8,PUDDLE:9,TIDE:10,WET:11,WETCOBBLE:12,SAND:13,BOARD:14,RAIL:15,CHARGE:16}
 // Grip scales tyre bite, drag is the fraction of top speed lost.
 LK.SURFACES={
   [LK.S.ROAD]:     {grip:1,drag:0},
@@ -27,7 +27,11 @@ LK.SURFACES={
 LK.CLASSES=[
   {name:'HANDY',top:2.45,bite:.85,rest:1,rough:.70,deep:.46,cpu:.975,say:'Quick enough to regret'},
   {name:'RAPID',top:2.9,bite:.7,rest:.8,rough:.60,deep:.38,cpu:.99,say:'Now you are motoring'},
-  {name:'DEADLY',top:3.45,bite:.55,rest:.4,rough:.52,deep:.32,cpu:1.005,say:'Total chaos. Say a prayer'}]
+  {name:'DEADLY',top:3.45,bite:.55,rest:.4,rough:.52,deep:.32,cpu:1.005,say:'Total chaos. Say a prayer'},
+  {name:'MENTAL',top:3.7,bite:.5,rest:.3,rough:.50,deep:.30,cpu:1.01,say:'Nobody asked you to do this'}]
+// Power runs the boost and soaks up damage. hit: lost when something gets you. chase: pace of two rivals closing on a leader.
+// calm: frames you are left alone after somebody picks on you.
+LK.POWER={max:100,boost:20,coin:6,hit:[14,18,22,24],wall:[5,7,9,10],charge:1.8,chase:[1.01,1.06,1.08,1.09],calm:[300,220,150,110]}
 // acc: pull, top: speed, turn: steering, grip: how long a slide holds, mass: who wins a shove
 // hold: how firmly the tyres bite in a normal corner (low runs wide)
 // size: how wide a gap they need. wet: keeps grip on wet roads. mud: share of the slow-down felt off the road
@@ -66,23 +70,25 @@ for(const k of all)k.bars=[['SPEED',bar(k,q=>q.top)],['PICK-UP',bar(k,q=>q.acc)]
 LK.ITEMS={
   spice:{name:'SPICE BAG',tip:'NOTHING STOPS YOU'},lemonade:{name:'RED LEMONADE',tip:'FIRE IT STRAIGHT'},gull:{name:'HUNGRY GULL',tip:'HUNTS WHO IS AHEAD'},
   banana:{name:'BANANA PEEL',tip:'DROP IT. UP LOBS IT'},tea:{name:'STRONG TEA',tip:'A QUICK BURST'},teapot:{name:'POT OF TEA',tip:'THREE BURSTS'},
-  lep:{name:'BIG LEP',tip:'JUMP OVER THEM ALL'},bye:{name:'IRISH GOODBYE',tip:'VANISH AND ROB ONE'},rain:{name:'LASHING RAIN',tip:'SOAKS ALL THE REST'},bob:{name:'A FEW BOB',tip:'TWO COINS'}}
+  lep:{name:'BIG LEP',tip:'JUMP OVER THEM ALL'},bye:{name:'IRISH GOODBYE',tip:'VANISH AND ROB ONE'},rain:{name:'LASHING RAIN',tip:'SOAKS ALL THE REST'},bob:{name:'A FEW BOB',tip:'FIVE COINS'}}
 LK.ITEM_IDS=Object.keys(LK.ITEMS)
 // hint: shown when you get one. how: the two lines in the guide.
 for(const [id,hint,a,b] of [
-  ['spice','NOTHING CAN HURT YOU','SEVEN SECONDS WHERE NOTHING HURTS YOU.','FASTER TOO. DRIVE INTO PEOPLE.'],
+  ['spice','FAST, AND NOTHING HURTS YOU','SEVEN SECONDS: NOTHING HURTS YOU AND','YOU ARE MUCH FASTER. FLATTEN PEOPLE.'],
   ['lemonade','FIRES STRAIGHT AHEAD','FIRES STRAIGHT AHEAD AND SPINS WHOEVER','IT HITS. HOLD DOWN TO FIRE BEHIND.'],
-  ['gull','CHASES THE NEXT RACER','CHASES WHOEVER IS JUST AHEAD OF YOU','AND KNOCKS THEM INTO A SPIN.'],
+  ['gull','CHASES THE NEXT RACER','CHASES WHOEVER IS JUST AHEAD OF YOU','SPINS THEM, AND ROBS THREE COINS.'],
   ['banana','DROPS BEHIND YOU','DROPS BEHIND YOU. ANYONE WHO HITS IT','SPINS. HOLD UP TO THROW IT AHEAD.'],
-  ['tea','A BURST OF SPEED','A BURST OF SPEED.','BEST SAVED FOR A STRAIGHT.'],
+  ['tea','A BURST OF SPEED','A LONG BURST OF SPEED,','AND A BIT OF POWER BACK.'],
   ['teapot','THREE BURSTS OF SPEED','THREE BURSTS OF SPEED.','PRESS ONCE FOR EACH.'],
-  ['lep','A HUGE JUMP','ONE HUGE JUMP, OVER KARTS, PEELS','AND ANYTHING ELSE IN THE WAY.'],
+  ['lep','JUMP, THEN FLATTEN THEM','ONE HUGE JUMP. ANYONE NEAR WHERE','YOU LAND GETS FLATTENED.'],
   ['bye','VANISH AND ROB AN ITEM','YOU VANISH FOR SIX SECONDS AND','ROB AN ITEM FROM SOMEONE ELSE.'],
   ['rain','SOAKS EVERYONE ELSE','SPINS EVERYONE ELSE, THEN LEAVES','THEM SMALL AND SLOW FOR A WHILE.'],
-  ['bob','TWO COINS','TWO COINS. MORE COINS MAKE YOU FASTER,','UP TO TEN. YOU LOSE SOME IN BUMPS.']])Object.assign(LK.ITEMS[id],{hint,how:[a,b]})
+  ['bob','FIVE COINS AND POWER','FIVE COINS. EACH ONE GIVES YOU POWER,','AND UP TO TEN MAKE YOU FASTER.']])Object.assign(LK.ITEMS[id],{hint,how:[a,b]})
 // Weights for first, 2nd to 4th, and 5th to 8th
 LK.ODDS={
   spice:[0,1,6],lemonade:[8,7,4],gull:[0,6,8],banana:[9,5,1],tea:[3,6,6],teapot:[0,2,6],lep:[3,2,1],bye:[1,2,3],rain:[0,.5,3],bob:[6,3,0]}
-LK.POPS={banana:'SPLAT!',lemonade:'FIZZ!',sliotar:'POINT!',gull:'ROBBED!',rain:'SOAKED!',cone:'BONK!',bale:'OOF!',bone:'WOOF!',teacup:'SCALDED!',handbag:'WALLOP!',fruit:'SQUASH!',bike:'DING!',deer:'OH DEER!',keg:'BONG!',crab:'NIP!',tram:'DING DING!',oil:'WHOOPS!',rammed:'FLATTENED!',broke:'SKINT!',slide:'DIZZY!',delivery:'DELIVERED!',door:'DOORED!'}
+LK.POPS={banana:'SPLAT!',lemonade:'FIZZ!',sliotar:'POINT!',gull:'ROBBED!',rain:'SOAKED!',cone:'BONK!',bale:'OOF!',bone:'WOOF!',teacup:'SCALDED!',handbag:'WALLOP!',fruit:'SQUASH!',bike:'DING!',deer:'OH DEER!',keg:'BONG!',crab:'NIP!',tram:'DING DING!',oil:'WHOOPS!',rammed:'FLATTENED!',broke:'SKINT!',slide:'DIZZY!',stomp:'SQUISHED!',delivery:'DELIVERED!',door:'DOORED!'}
 LK.POINTS=[9,6,3,1,0,0,0,0]
+// How hard rivals push on each track, in track order. Measured, so a cup does not swing from a stroll to a massacre.
+LK.HEAT=[1.013,0.949,1.045,0.969,0.992,1.023,0.941,1.016,0.995,1.016,0.979,1.045,1.016,1.01,0.984,1.026,1,1.016,1.023,0.971]
 LK.LAPS=5

@@ -1,7 +1,7 @@
 'use strict'
 // Keep private voices out of Cache Storage even for a private installation.
 const prefix='liffey-kart-'+self.registration.scope+'-'
-const version=prefix+'1'
+const version=prefix+'2'
 const files=['index.html','phone.css','phone.js','core.js','tracks.js','sim.js','render.js',
   'sprites.js','audio.js','my-sounds.js','main.js','share.js','manifest.webmanifest',
   'icon-192.png','icon-512.png']

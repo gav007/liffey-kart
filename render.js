@@ -281,7 +281,7 @@ LK.view=(r,k,y0,h,o={})=>{
   }
   if(t.theme==='cliff')for(const z of t.zones){
     const g=(k.idx-z.i+t.N)%t.N
-    if(g<27||g>t.N-34)text(z.side>0?'WIND >>>':'<<< WIND',o.phone?W/2:44,o.phone?y0+21:bot-12,CREAM,1,INK,1)
+    if(g<27||g>t.N-34)text(z.side>0?'WIND >>>':'<<< WIND',o.phone?W/2:44,o.phone?y0+21:bot-32,CREAM,1,INK,1)
   }
   if(q.rain)for(let i=0;i<(q.night?38:14);i++){const x=(i*97+r.frame*3)%W,y=y0+(i*53+r.frame*9)%(h-6);for(let j=0;j<12;j++){const at=(y*2+j|0)*PW+((x*2+PW-(j>>1))%PW);out[at]=mix(out[at],0xffffffff,q.night?.31:.22)}}
 }
@@ -353,6 +353,14 @@ LK.hud=(r,k,y0,h,o={})=>{
     spr(LK.thing('coin',0),W-49,bot-3,13,y0,bot);text(k.coins,W-43,bot-12,CREAM,1,INK)
     if(o.lives!==undefined&&f<LK.GO)text('GOES LEFT '+o.lives,W-6,y0+16,CREAM,1,INK,2)
   }
+  }
+  // Power bar: length tells you, and it says LOW when it matters.
+  if(!o.phone&&!k.finish){
+    const low=k.power<=25,x=6,y=bot-12,n=Math.round(k.power*.6)
+    LK.panel(x,y,64,9,INK,k.plug>0?LK.COL.SKY:low&&f>>3&1?CREAM:LK.COL.GREY)
+    rect(x+2,y+2,n,5,k.plug>0?LK.COL.SKY:low?CREAM:AMBER)
+    for(const q of [20,40,60,80])rect(x+2+q*.6,y+2,1,5,INK)
+    text(k.plug>0?'CHARGING':low?'LOW POWER':k.item||k.roul?'POWER':'Z: BOOST',x,y-9,CREAM,1,INK)
   }
   // The marshal and her sign.
   const lady=(x,y,sign,col)=>{spr(LK.thing('marshal',(f>>2)&3,Math.PI),x,y+Math.sin(f*.08)*2,40,y0,bot);const sx=x+26,sy=y-30+Math.sin(f*.08)*2|0;rect(sx-1,sy+11,2,22,CREAM);for(let j=-11;j<=11;j++){const e=Math.sqrt(121-j*j)|0;rect(sx-e-1,sy+j,e*2+3,1,INK);const g=Math.sqrt(Math.max(0,81-j*j))|0;if(Math.abs(j)<=9)rect(sx-g,sy+j,g*2+1,1,col)}text(sign,sx+1,sy-3,INK,1,0,1)}

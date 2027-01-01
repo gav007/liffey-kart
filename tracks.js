@@ -187,6 +187,8 @@ function build(def,number){
   if(mk)for(let k=0,m=mk==='crab'?4:2;k<m;k++){const i=seek(N*(.18+.7*k/m),8,false);track.movers.push({kind:mk,...spot(i,0),a:ca[i],phase:rand()*300,span:hw[i]+(mk==='deer'?26:4)})}
 
   if(def.theme==='quays'||number===1){const i=seek(N*.8,10);track.movers.push({kind:'tram',...spot(i,0),a:ca[i],phase:number*90,span:hw[i]+95});feats.push({t:'rails',u:i*c.step-7,len:14})}
+  // The charger: a blue lane on the outside of the road, off the quick line. Placed last so nothing else moves.
+  {const i=seek(N*.1,11),off=-inner*hw[i]*.52;track.charger={i,off};feats.push({t:'charge',u:((i-11+N)%N)*c.step,len:88,off})}
   const surf=new Uint8Array(M*M),pix=new Uint8Array(M*M),pal=new Uint32Array(256)
   let next=0
   const own=h=>{pal[next]=typeof h==='string'?rgb(h):h;return next++}
@@ -201,7 +203,7 @@ function build(def,number){
   const bricks=['#4c3c70','#54427a','#483a6a','#504078','#4a3a6e'].map(h=>[col(h),own(mix(rgb(h),0xff301828,.35)),own(mix(rgb(h),0xffffffff,.4))])
   const roofs=['#8a6a60','#846660','#8e6e62'].map(col),slate=col('#7c5e56')
   const planks=['#b97d47','#c88c54','#c58850','#ce945a','#a0683f','#e5ac70'].map(col)
-  const warning=col('#ffcc30'),steel=col('#b0c9e2'),shine=col('#535c78')
+  const warning=col('#ffcc30'),volt=col('#2468d8'),steel=col('#b0c9e2'),shine=col('#535c78')
   const city=['#100f2a','#211940','#302457','#735680','#da9a68'].map(col)
   const L=N*c.step
   for(let y=0;y<M;y++)for(let x=0;x<M;x++){
@@ -278,6 +280,7 @@ function build(def,number){
       else if(q.t==='jump'||q.t==='jumpbar'){if(on){f=S.JUMP;p=v<2||v>q.len-2?ink:((s+80)>>3)&1?orange:white}}
       else if(q.t==='rails'){if(on&&(v<2||v>q.len-2))p=ink;else if(on)p=road[1]}
       else if(q.t==='boost'){if(on&&Math.abs(w)<10){f=S.BOOST;const z=(v-Math.abs(w)*.8+40)%11;p=Math.abs(w)>8.5?ink:zip[z<4?0:z<8?1:2]}}
+      else if(q.t==='charge'){if(on&&Math.abs(w)<12&&f!==S.WATER&&f!==S.WALL){f=S.CHARGE;const z=v%22,a=Math.abs(w);p=a>10?white:z>6&&z<16&&a<1.8||z>9&&z<13&&a<5?white:volt}}
       else if(q.t==='oil'){const e=(v/11)**2+(w/9)**2;if(e<1){f=S.OIL;p=e>.35&&e<.5&&v<w?oil2:oil}}
       else if(q.t==='puddle'){const e=(v/17)**2+(w/12)**2+.12*Math.sin(v)*Math.cos(w*.7);if(e<1){f=S.PUDDLE;p=e>.78||(((v|0)+(w|0)*2)%13===0)?pud2:pud}}
       else if(q.t==='tide'&&on){const edge=6+Math.sin(v*.05)*5+34*(1-Math.sin(Math.PI*v/q.len));if(-s*inner>edge){f=S.TIDE;p=tide[noise===0?1:noise===7?2:0]}}

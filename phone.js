@@ -145,7 +145,7 @@ LK.makePhone=(G,save,hit,pause,fit)=>{
         '<div>+ '+s.good+'</div><div>− '+s.bad+'</div>'+next('Race')+'</aside></div>')
     case 'controls':
       return menu(i?'Power-ups '+i+' / 2':'How to drive',i?'<div class="guide">'+LK.ITEM_IDS.slice(i*5-5,i*5).map(id=>art('icon',id)+'<b>'+ITEMS[id].name+'</b><span>'+ITEMS[id].how.join(' ').replace('HOLD DOWN','SWIPE DOWN').replace('HOLD UP','SWIPE UP')+'</span>').join('')+'</div>':
-        '<article><p>Steer with your left thumb. '+(manual?'Hold GO to drive.':'Acceleration starts at GO.')+' Hold BRAKE to slow down.</p><p>Hop while turning to slide. Release HOP and straighten up after a long slide for a boost.</p><p>Drive over yellow parcels. Tap ITEM to use one. Swipe up on ITEM to lob a banana ahead or down to fire lemonade behind.</p><p>Pause to change steering or throttle.</p></article>',false,next(i===2?(G.after==='go'?'Race':'Done'):'Next'))
+        '<article><p>Steer with your left thumb. '+(manual?'Hold GO to drive.':'Acceleration starts at GO.')+' Hold BRAKE to slow down.</p><p>Hop while turning to slide. Release HOP and straighten up after a long slide for a boost.</p><p>Drive over yellow parcels. Tap ITEM to use one. With no item, the same button is a BOOST. Boosts and crashes use up power; coins and the blue lane fill it. Swipe up on ITEM to lob a banana ahead or down to fire lemonade behind.</p><p>Pause to change steering or throttle.</p></article>',false,next(i===2?(G.after==='go'?'Race':'Done'):'Next'))
     case 'race':
       if(G.paused)return menu('Paused','<div class="pause">'+btn('pick0','Carry on','gold')+settings()+btn('pick1',G.mode==='gp'?'Restart (1 go)':'Restart')+btn('pick2','Quit race')+'</div>',false)
       return controls()
@@ -181,7 +181,7 @@ LK.makePhone=(G,save,hit,pause,fit)=>{
   let route,map,frame=0,lastItem,routeImage
   function controls(){
     const pad=(id,label)=>'<button data-drive id="'+id+'">'+label+'</button>'
-    ui.innerHTML='<div class="stats"><strong></strong><span></span></div><div class="clock"></div>'+btn('pause','Ⅱ')+
+    ui.innerHTML='<div class="stats"><strong></strong><span></span></div><div class="power"><i></i><b></b></div><div class="clock"></div>'+btn('pause','Ⅱ')+
       '<canvas id="map" width="220" height="220"></canvas><div class="banner"></div>'+
       '<div class="turn">'+(stick?pad('stick','‹ <i></i> ›'):pad('left','❮')+pad('right','❯'))+'</div>'+
       '<div class="actions '+(manual?'':'auto')+'">'+pad('item','<canvas></canvas><span>ITEM</span>')+pad('hop','HOP<small>SLIDE</small>')+pad('brake','BRAKE')+(manual?pad('gas','GO'):'')+'</div>'
@@ -219,7 +219,10 @@ LK.makePhone=(G,save,hit,pause,fit)=>{
       if(item)paint(c,LK.icon(item,26))
       $('#item').classList.toggle('ready',!!item)
     }
-    show('#item span',k.roul?'…':item==='banana'?'↑ LOB':item==='lemonade'?'↓ BACK':item==='teapot'?'× '+(k.uses||3):'ITEM')
+    show('#item span',k.roul?'…':item==='banana'?'↑ LOB':item==='lemonade'?'↓ BACK':item==='teapot'?'× '+(k.uses||3):item?'ITEM':'BOOST')
+    $('.power i').style.width=clamp(k.power,0,100)+'%';$('.power').classList.toggle('plug',k.plug>0)
+    $('#item').classList.toggle('zap',!item&&k.power>LK.POWER.boost)
+    show('.power b',k.plug>0?'CHARGING':k.power<=25?'LOW POWER':'POWER')
     show('.banner',f<135?r.track.name+(r.solo?'':' · '+G.lives+' GOES'):k.item&&f-k.gotAt<120?ITEMS[k.item].name:'')
     if(!k.item)k.gotAt=0
     else if(!k.gotAt)k.gotAt=f

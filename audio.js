@@ -1,14 +1,14 @@
 'use strict'
 // Tunes are synthesised, with optional local MP3 replacements. Voice clips are in clip.js, your own in my-sounds.js.
 ;(()=>{
-let ac,master,music,fx,noise,clips={},clip=null,clipAt=-1e9,step=0,next=0,tune=null
+let ac,master,music,spice,hot=0,hotAt=0,fx,noise,clips={},clip=null,clipAt=-1e9,step=0,next=0,tune=null
 const eng=[],opt=LK.sound={muted:false,clip:true,plays:0,fast:1}
 const hz=n=>440*2**((n-69)/12)
 opt.start=()=>{
   if(ac){ac.resume();return}
   const A=globalThis.AudioContext||globalThis.webkitAudioContext;if(!A)return
   ac=new A();master=ac.createGain();master.gain.value=opt.muted?0:.55;master.connect(ac.destination)
-  music=ac.createGain();music.gain.value=.5;music.connect(master);fx=ac.createGain();fx.gain.value=.8;fx.connect(master)
+  music=ac.createGain();music.gain.value=.5;music.connect(master);spice=ac.createGain();spice.gain.value=0;spice.connect(master);fx=ac.createGain();fx.gain.value=.8;fx.connect(master)
   noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1
   if(LK.CLIPS&&globalThis.Audio)for(const id in LK.CLIPS){const a=new Audio(LK.CLIPS[id]);a.onended=()=>duck(false);clips[id]={a,at:-1e9}}
   setInterval(pump,40);selectFile()
@@ -23,7 +23,7 @@ opt.leaveIt=(now=performance.now(),id='here')=>{
   clip=c.a;clipAt=c.at=now;opt.last=id;opt.plays++;clip.currentTime=0;clip.volume=.9;duck(true)
   clip.play().catch(()=>duck(false));return true
 }
-opt.hush=()=>{extra?.pause();extra=null;if(clip&&!clip.paused)clip.pause();duck(false)}
+opt.hush=()=>{spicy(false);extra?.pause();extra=null;if(clip&&!clip.paused)clip.pause();duck(false)}
 const note=(to,type,f,t,len,vol,slide)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+len);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(to);o.start(t);o.stop(t+len)}
 const hiss=(to,t,len,vol,f,q=1)=>{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noise;s.loop=true;b.type='bandpass';b.frequency.value=f;b.Q.value=q;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);s.connect(b).connect(g).connect(to);s.start(t,Math.random()*.5);s.stop(t+len)}
 // Original tunes grown from a seed: jig (6) or reel (8), scale, tempo. Two parts, each played twice.
@@ -55,8 +55,9 @@ const songs={}
 let track,player,extra,fast=1
 opt.file=null
 function volume(){
-  const level=opt.ducked?.17:.5
+  const level=hot?0:opt.ducked?.17:.5
   if(player)player.volume=opt.muted?0:level
+  if(ac)spice.gain.setTargetAtTime(hot?opt.ducked?.42:.85:0,ac.currentTime,.02)
   // Fade out any notes already scheduled when the MP3 starts.
   if(ac)music.gain.setTargetAtTime(opt.file?0:level,ac.currentTime,opt.file?.01:.08)
 }
@@ -91,7 +92,29 @@ function soundBite(event){
   const end=()=>{if(extra===a){extra=null;duck(false)}}
   a.onended=a.onerror=end;duck(true);a.play().catch(end)
 }
+// The spice bag reel: 64 quick notes that last exactly as long as the spice bag does, so the tune tells you when it is ending.
+const REEL=[74,0,74,77,79,0,81,79, 77,74,72,74,0,74,77,79, 72,0,72,76,79,0,81,79, 76,72,69,72,74,0,74,76,
+  81,0,81,84,86,0,84,81, 79,81,79,77,74,0,77,79, 84,0,84,81,79,0,76,79, 81,82,83,84,85,86,88,91]
+const LOW=[38,38,36,36,38,41,36,33],SPICE=430/60/64
+function spicy(on){
+  if(!!on===!!hot)return
+  hot=on?1:0;opt.spicy=!!on;if(!ac)return
+  // Silence straight away at the end, and bring the race tune back in on a fresh beat.
+  if(on){hotAt=0;next=ac.currentTime+.02}else next=ac.currentTime+.12
+  volume()
+}
+function reel(){
+  if(next<ac.currentTime)next=ac.currentTime+.02
+  while(next<ac.currentTime+.16){
+    const i=hotAt%64,n=REEL[i],b=LOW[i>>3],t=next
+    if(n){note(spice,'square',hz(n),t,.12,.13);note(spice,'sawtooth',hz(n+12),t,.07,.035);if(i%4===0)note(spice,'square',hz(n-5),t,.16,.05)}
+    note(spice,'triangle',hz(b+(i&1?12:0)),t,.11,.34)
+    if(i%4===0)note(spice,'sine',170,t,.12,.5,42);else if(i%4===2)hiss(spice,t,.07,.22,2200,.8);else hiss(spice,t,.03,.1,8000)
+    hotAt++;next+=SPICE
+  }
+}
 function pump(){
+  if(ac.state==='running'&&hot&&!opt.muted){reel();return}
   if(ac.state!=='running'||!tune||opt.file)return
   opt.builtin=tune;const s=songs[tune]||(songs[tune]=compose(SONGS[tune]))
   if(next<ac.currentTime)next=ac.currentTime+.03
@@ -135,6 +158,7 @@ opt.wantsClip=e=>{
   return {heckle:'cheek',bump:'out',money:'dublin'}[e.t]||null
 }
 opt.race=r=>{
+  if(r.humans)spicy(r.humans.some(k=>k.money>0&&!k.finish))
   for(const e of r.ev){
     const near=['drop','mist','dash','steal','spoon'].includes(e.t)&&r.humans.some(h=>Math.abs(h.prog-e.k.prog)<60)
     if(e.k&&e.k.player<0&&!near)continue

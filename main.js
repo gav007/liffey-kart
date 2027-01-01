@@ -3,7 +3,7 @@
 ;(()=>{
 const {W,H,text,rect,panel,sprite,COL,clamp,DRIVERS,CLASSES,TRACKS,CUPS,POINTS}=LK,{INK,CREAM,AMBER,NAVY,BLUE,GREY,ORANGE}=COL
 const cv=document.getElementById('game'),ctx=cv.getContext('2d'),img=ctx.createImageData(LK.PW,LK.PH),buf=new Uint32Array(img.data.buffer),snd=LK.sound
-const save={get:(k,d)=>{try{return JSON.parse(localStorage.getItem('liffey7.'+k))??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem('liffey7.'+k,JSON.stringify(v))}catch{}}}
+const save={get:(k,d)=>{try{return JSON.parse(localStorage.getItem('liffey8.'+k))??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem('liffey8.'+k,JSON.stringify(v))}catch{}}}
 snd.clip=!LK.SHARE&&save.get('clip',true);if(save.get('muted',false))snd.mute()
 const fit=()=>{const k=Math.max(1,Math.floor(Math.min(innerWidth/W,innerHeight/H)*2)/2);cv.style.width=W*k+'px';cv.style.height=H*k+'px'};addEventListener('resize',fit);fit()
 
@@ -37,8 +37,9 @@ const nav=()=>({x:(any('ArrowRight')||ph('r')?1:0)-(any('ArrowLeft')||ph('l')?1:
 function hands(k,p){
   const q=K[p],g=pads[p],I=k.inp,on=c=>down.has(c)
   I.steer=(on(q.r)||g?.r?1:0)-(on(q.l)||g?.l?1:0);I.gas=on(q.gas)||!!g?.gas;I.brake=on(q.brake)||!!g?.brake;I.up=on(q.u)||!!g?.u;I.down=on(q.d)||!!g?.d
-  I.held=on(q.h1)||on(q.h2)||!!g?.hop
-  if(hit.has(q.h1)||hit.has(q.h2)||g?.hit.hop)I.hop=true
+  // Down is the easy one: hop and slide without leaving the arrows.
+  I.held=on(q.h1)||on(q.h2)||on(q.d)||!!g?.hop
+  if(hit.has(q.h1)||hit.has(q.h2)||hit.has(q.d)||g?.hit.hop)I.hop=true
   if(hit.has(q.item)||g?.hit.item)I.item=true
   if(!p&&phone.active)phone.drive(I)
 }
@@ -63,7 +64,7 @@ const MENU=[['RACE A CUP',()=>{G.players=1;G.mode='gp';go('class')}],['TIME TRIA
 const fresh=()=>{G.leg=0;G.lives=3;G.points=Array(12).fill(0);G.order=null}
 function startRace(){
   const track=G.mode==='gp'?CUPS[G.cup].tracks[G.leg]:G.track,hum=G.pick.slice(0,G.players)
-  const grid=G.mode!=='gp'?[...hum]:G.order||[...DRIVERS.keys()].filter(d=>!hum.includes(d)).sort((a,b)=>(a*7+Date.now()%97)%12-(b*7+Date.now()%97)%12).slice(0,8-hum.length).concat([...hum].reverse())
+  const grid=G.mode!=='gp'?[...hum]:G.order&&[...G.order.filter(d=>!hum.includes(d)),...hum]||[...DRIVERS.keys()].filter(d=>!hum.includes(d)).sort((a,b)=>(a*7+Date.now()%97)%12-(b*7+Date.now()%97)%12).slice(0,8-hum.length).concat([...hum].reverse())
   const rivals=grid.filter(d=>!hum.includes(d)).sort((a,b)=>G.points[b]-G.points[a]).slice(0,2)
   G.race=LK.newRace({track,cls:G.cls,drivers:grid,humans:Object.fromEntries(hum.map((d,p)=>[d,p])),solo:G.mode==='time',seed:Date.now()%1e9,rivals})
   if(G.mode==='time'){G.race.humans[0].item='tea';G.ghost=save.get('ghost.'+track,null);G.rec=[]}
@@ -104,7 +105,7 @@ function tick(){
     else if(n.no)go('menu',3)
     break
   case 'controls':if((n.ok||n.no)&&G.f>10){yes();if(G.sel<2){G.sel++;G.f=0}else if(G.after==='go')startRace();else go('menu',2)}break
-  case 'class':ch(n.y,3);if(n.ok){yes();G.cls=G.sel;go(G.mode==='gp'?'cup':'track')}else if(n.no)go('menu');break
+  case 'class':ch(n.y,CLASSES.length);if(n.ok){yes();G.cls=G.sel;go(G.mode==='gp'?'cup':'track')}else if(n.no)go('menu');break
   case 'cup':ch(n.y||n.x,CUPS.length);if(n.ok){yes();G.cup=G.sel;fresh();pickers()}else if(n.no)go('class');break
   case 'track':ch(n.y,TRACKS.length);if(n.x)ch(10,TRACKS.length);if(n.ok){yes();G.track=G.sel;pickers()}else if(n.no)go(G.mode==='time'?'menu':'class');break
   case 'driver':{
@@ -180,9 +181,9 @@ const SCREENS={
       LK.ITEM_IDS.slice(G.sel*5-5,G.sel*5).forEach((id,i)=>{const y=37+i*32,q=LK.ITEMS[id];panel(6,y,308,31,INK,GREY);sprite(LK.icon(id,26),24,y+29);text(q.name,46,y+3,AMBER);q.how.forEach((s,j)=>text(s,46,y+12+j*8.5,CREAM))})
       return foot(G.sel===1?'DRIVE OVER YELLOW PARCELS. Z USES IT':'PRESS ENTER')}
     head('HOW TO DRIVE');panel(12,42,296,150,INK,GREY)
-    ;[['STEER','ARROWS'],['GO','X'],['BRAKE','S'],['USE A POWER-UP','Z'],['HOP','Q OR E'],['THROW A BANANA AHEAD','HOLD UP, PRESS Z'],['PAUSE','ENTER']].forEach((q,i)=>{text(q[0],22,54+i*13,CREAM);text(q[1],296,54+i*13,AMBER,1,0,2)})
-    text('HOP AND STEER TO SLIDE. LET GO AFTER',W/2,154,AMBER,1,0,1);text('A LONG SLIDE AND YOU GET A PUSH.',W/2,164,AMBER,1,0,1);text('M TURNS SOUND ON AND OFF',W/2,178,GREY,1,0,1);foot('PRESS ENTER')},
-  class(){head('HOW FAST?');CLASSES.forEach((c,i)=>{row(c.name,70,58+i*34,180,G.sel===i);text(c.say,W/2,78+i*34,CREAM,1,INK,1)});foot('ENTER PICKS   ESC GOES BACK')},
+    ;[['STEER','ARROWS'],['GO','X'],['BRAKE','S'],['USE ITEM. NONE? BOOST!','Z'],['HOP AND SLIDE','DOWN ARROW'],['THROW A BANANA AHEAD','HOLD UP, PRESS Z'],['PAUSE','ENTER']].forEach((q,i)=>{text(q[0],22,54+i*13,CREAM);text(q[1],296,54+i*13,AMBER,1,0,2)})
+    text('LONG SLIDE, THEN LET GO: FREE PUSH.',W/2,148,AMBER,1,0,1);text('BOOSTS AND CRASHES USE UP POWER.',W/2,160,CREAM,1,0,1);text('COINS AND THE BLUE LANE FILL IT UP.',W/2,170,CREAM,1,0,1);text('M TURNS SOUND ON AND OFF',W/2,181,GREY,1,0,1);foot('PRESS ENTER')},
+  class(){head('HOW FAST?');CLASSES.forEach((c,i)=>{row(c.name,70,46+i*38,180,G.sel===i);text(c.say,W/2,66+i*38,CREAM,1,INK,1)});foot('ENTER PICKS   ESC GOES BACK')},
   cup(){
     head('PICK A CUP')
     CUPS.forEach((c,i)=>row(c.name,8,66+i*26,136,G.sel===i))

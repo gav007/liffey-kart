@@ -84,7 +84,13 @@ main {display:none}
 .live .clock {right:calc(max(44px,11vh) + 1vw);color:var(--gold)}
 .live #pause {right:0;width:max(44px,11vh);height:max(44px,11vh);padding:0;border-color:white}
 .live #map {top:14vh;width:min(26vh,15vw);height:auto}
-.live .banner {left:50%;transform:translateX(-50%);color:var(--gold);font-size:.85em}
+/* Power: top centre, clear of the kart. The item banner sits just under it. */
+.live .power {left:50%;top:0;transform:translateX(-50%);width:min(30vw,46vh);height:clamp(18px,5vh,30px);border:2px solid white;border-radius:8px;background:#0d1832c9;overflow:hidden}
+.live .power i {position:absolute;inset:0 auto 0 0;background:#e08a10}
+.live .power.plug i {background:#2468d8}
+.live .power b {position:absolute;inset:0;display:grid;place-items:center;color:white;font-size:clamp(10px,2.9vh,16px)}
+.live #item.zap {border-color:var(--gold)}
+.live .banner {top:clamp(24px,7vh,40px);left:50%;transform:translateX(-50%);color:var(--gold);font-size:.85em}
 .live .banner:empty {display:none}
 .live .turn,.live .actions {display:grid;grid-template-columns:repeat(2,var(--size));gap:3vh;bottom:0}
 .live .actions {right:0;align-items:end}

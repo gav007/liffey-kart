@@ -24,7 +24,7 @@ LK.newRace=o=>{
   o.drivers.forEach((d,n)=>{
     const g=track.grid[n],p=o.humans?.[d]
     const k={n,d,stat:DRIVERS[d].stat,player:p??-1,x:g.x,y:g.y,z:0,vz:0,a:g.a,t:g.a,v:0,s:0,kx:0,ky:0,slide:0,slideT:0,over:0,ease:0,spin:0,safe:0,fall:0,fx:0,fy:0,
-      boost:0,money:0,bye:0,small:0,slow:0,skid:0,coins:5,item:null,roul:0,idx:g.i,prog:g.i-track.N,best:g.i-track.N,rank:n+1,lap:0,lapAt:0,times:[],finish:0,early:0,held:0,stall:0,bumpT:0,wrong:0,cool:400+rand()*400,inp:blank(),auto:p===undefined,lane:0,hopped:0,view:0,slip:0,surf:0,hits:0,rescues:0,puffed:0,daze:0,door:0,doorSide:1}
+      boost:0,money:0,bye:0,small:0,slow:0,skid:0,coins:5,item:null,roul:0,idx:g.i,prog:g.i-track.N,best:g.i-track.N,rank:n+1,lap:0,lapAt:0,times:[],finish:0,early:0,held:0,stall:0,bumpT:0,wrong:0,cool:400+rand()*400,inp:blank(),auto:p===undefined,lane:0,hopped:0,view:0,slip:0,surf:0,hits:0,rescues:0,power:100,wrecks:0,flat:0,calm:0,puffed:0,daze:0,door:0,doorSide:1}
     r.karts.push(k)
     if(p!==undefined)r.humans[p]=k;else k.slot=slot++
   })
@@ -61,11 +61,26 @@ function follow(r,k){
   const facing=Math.cos(wrap(k.t-t.a[bi]))
   if(facing<-.35&&k.v>.4&&!k.spin)k.wrong++;else if(facing>0)k.wrong=0
 }
+// Power: coins and the blue lane fill it, knocks and boosts empty it. Run out and you are towed.
+const P=LK.POWER
+const juice=(k,n)=>{k.power=Math.min(P.max,k.power+n)}
+const coin=(r,k,n=1)=>{k.coins=Math.min(99,k.coins+n);juice(k,n*P.coin);say(r,'coin',k)}
+function drain(r,k,n){
+  if(k.player<0||k.finish||k.money||k.fall)return
+  const was=k.power;k.power-=n
+  if(was>25&&k.power<=25&&k.power>0)k.pop={text:'LOW POWER!',from:r.frame}
+  if(k.power<=0){k.spin=0;k.view=0;k.item=null;k.roul=0;k.wrecks++;rescue(r,k,'splash');k.power=60;k.pop={text:'BANJAXED!',from:r.frame}}
+}
+LK.zap=(r,k)=>{
+  if(k.fall||k.spin||k.roul||k.boost||k.finish||r.frame<=GO)return
+  if(k.power<=P.boost){if(!k.flat){k.flat=60;k.pop={text:'NO POWER!',from:r.frame}}return}
+  k.power-=P.boost;k.boost=62;say(r,'zip',k)
+}
 LK.hurt=(r,k,why)=>{
   if(k.spin||k.safe||k.money||k.fall||k.bye)return false
   k.pop={text:LK.POPS[why]||'OUCH!',from:r.frame};k.hold=null;k.spin=58;k.slide=0;k.slideT=0;k.boost=0;k.hits++
-  const lost=Math.min(k.coins,k.player>=0?3:0);k.coins-=lost
-  say(r,'spin',k,{why,lost});return true
+  const lost=Math.min(k.coins,k.player>=0?2:0);k.coins-=lost
+  say(r,'spin',k,{why,lost});drain(r,k,P.hit[r.cls]);return true
 }
 function rescue(r,k,why){
   if(k.fall)return
@@ -108,7 +123,7 @@ function move(r,k){
       const push=hit*1.35+.25
       k.kx=k.kx*.4+n[0]*push;k.ky=k.ky*.4+n[1]*push
       k.v*=clamp(1-hit*.32,.35,1)
-      if(hit>.5){k.slide=0;say(r,'wall',k,hit)}
+      if(hit>.5){k.slide=0;say(r,'wall',k,hit);if(!k.scrape){k.scrape=25;drain(r,k,P.wall[r.cls]*Math.min(1.6,hit))}}
     }
     if(at(t,k.x+n[0]*1.5,k.y+n[1]*1.5)!==S.WALL){k.x+=n[0]*1.5;k.y+=n[1]*1.5}
     else for(let q=2;q<14;q++)if(at(t,k.x+n[0]*q,k.y+n[1]*q)!==S.WALL){k.x+=n[0]*q;k.y+=n[1]*q;break}
@@ -118,7 +133,7 @@ function move(r,k){
 const PULL=.55   // how hard engines pull: lower means a stop costs more
 function drive(r,k){
   const t=r.track,C=r.C,I=k.inp,st=k.stat,human=k.player>=0
-  for(const f of ['safe','boost','money','bye','small','slow','skid','bumpT','stall','puffed','daze','door'])if(k[f]>0)k[f]--
+  for(const f of ['safe','boost','money','bye','small','slow','skid','bumpT','stall','puffed','daze','door','flat','scrape'])if(k[f]>0)k[f]--
   if(k.fall){lifted(r,k);return}
   const air=k.z>0||k.vz>0,f=at(t,k.x,k.y)
   k.surf=f
@@ -145,7 +160,7 @@ function drive(r,k){
       }
     }else k.a+=k.s*rate*(air?1:road.steer||1)*(k.hopped&&air?1.35:1)
     k.a=wrap(k.a)
-    let top=C.top*st.top*(1+.007*Math.min(10,human?k.coins:6))*(k.pace||1),acc=st.acc*PULL*(1+.08*r.cls)
+    let top=C.top*st.top*(1+.009*Math.min(10,human?k.coins:5))*(k.pace||1),acc=st.acc*PULL*(1+.08*r.cls)
     if(!air){
       if(f===S.ROUGH)top*=1-(1-C.rough)*(st.mud||1);else if(f===S.DEEP)top*=1-(1-C.deep)*(st.mud||1);else if(road.drag)top*=1-road.drag
       else if(f===S.TIDE)top*=1-.36*LK.tideIn(r.frame)
@@ -153,7 +168,7 @@ function drive(r,k){
     const smooth=k.boost||k.money
     if(k.small)top*=.74
     if(k.slow)top*=.5
-    if(k.boost){top=Math.max(top,C.top)*1.34;acc=.13}else if(k.money){top=Math.max(top,C.top*.96)*1.1;acc=.09}
+    if(k.boost){top=Math.max(top,C.top)*1.34;acc=.13}else if(k.money){top=Math.max(top,C.top)*(human?1.24:1.1);acc=human?.12:.09}
     top*=k.slide?1-.02*Math.abs(k.s):1-.15*Math.max(0,Math.abs(k.s)-.4)/.6
     if(I.brake&&!air)k.v=Math.max(0,k.v-.055)
     else if(I.gas&&!k.stall&&!air){if(k.v<top)k.v=Math.min(top,k.v+acc*(1.12-k.v/top));else k.v-=Math.min(k.v-top,smooth?.02:.045+(k.v-top)*.04)}
@@ -185,10 +200,12 @@ function drive(r,k){
       else if(g!==S.WATER){
         if(k.hopped&&!k.spin&&Math.abs(I.steer)>.3&&k.v>C.top*.55&&g!==S.DEEP&&!k.slide){k.slide=Math.sign(I.steer);k.slideT=0;k.over=0;k.ease=0;say(r,'slide',k)}
         else if(!k.hopped)say(r,'land',k)
+        if(k.stomp){say(r,'post',k);for(const q of r.karts)if(q!==k&&!q.finish&&(q.x-k.x)**2+(q.y-k.y)**2<70*70)LK.hurt(r,q,'stomp')}
       }
-      k.hopped=0
+      k.hopped=0;k.stomp=0
     }
   }else{
+    if(human&&!k.finish){if(g===S.CHARGE){if(!k.plug&&k.power<P.max)say(r,'kick',k);k.plug=8;juice(k,P.charge)}else if(k.plug>0)k.plug--}
     if(g===S.WATER)rescue(r,k,'splash')
     else if(g===S.JUMP&&k.v>.9){k.vz=LEAP;k.z=.01;k.hopped=0;say(r,'jump',k)}
     else if(g===S.BOOST){if(k.boost<30)say(r,'zip',k);k.boost=Math.max(k.boost,48)}
@@ -222,7 +239,7 @@ function shove(r,a,b){
     // Turned away from the side that was hit.
     upset(r,a,Math.sign(-Math.sin(a.a)*-nx+Math.cos(a.a)*-ny)||1,close*b.stat.mass);upset(r,b,Math.sign(-Math.sin(b.a)*nx+Math.cos(b.a)*ny)||1,close*a.stat.mass)
     say(r,'bump',a.player>=0?a:b)
-    if(close>.7)for(const p of [a,b])if(p.player>=0&&!p.safe&&!p.money){if(p.coins>0){p.coins--;say(r,'lose',p)}else LK.hurt(r,p,'broke')}
+    if(close>.7)for(const p of [a,b])if(p.player>=0&&!p.safe&&!p.money){if(p.coins>0){p.coins--;say(r,'lose',p);drain(r,p,4)}else LK.hurt(r,p,'broke')}
   }
   a.bumpT=b.bumpT=40
 }
@@ -230,10 +247,10 @@ function shove(r,a,b){
 LK.useItem=(r,k)=>{
   if(!k.item||k.fall||k.spin)return
   const it=k.item,I=k.inp;k.item=null;k.used=(k.used||0)+1
-  if(it==='tea'||it==='teapot'){k.boost=92;say(r,'tea',k);if(it==='teapot'){k.uses=(k.uses||3)-1;if(k.uses)k.item='teapot'}}
-  if(it==='bob'){k.coins=Math.min(99,k.coins+2);say(r,'coin',k);say(r,'coin',k)}
-  if(it==='spice'){k.money=430;k.pop={text:'SPICY!',from:r.frame};say(r,'money',k)}
-  if(it==='lep'){k.vz=3.9;k.z=.01;k.hopped=0;say(r,'lep',k)}
+  if(it==='tea'||it==='teapot'){k.boost=92;juice(k,10);say(r,'tea',k);if(it==='teapot'){k.uses=(k.uses||3)-1;if(k.uses)k.item='teapot'}}
+  if(it==='bob'){coin(r,k,5);say(r,'coin',k)}
+  if(it==='spice'){k.money=430;juice(k,25);k.pop={text:'SPICY!',from:r.frame};say(r,'money',k)}
+  if(it==='lep'){k.stomp=1;k.vz=3.9;k.z=.01;k.hopped=0;say(r,'lep',k)}
   if(it==='rain'){for(const q of r.karts)if(q!==k&&!q.money&&!q.bye&&!q.finish){q.small=400;q.boost=0;LK.hurt(r,q,'rain')}say(r,'rain',k)}
   if(it==='bye'){
     k.bye=360;say(r,'bye',k)
@@ -290,7 +307,7 @@ function things(r){
       if(k.money){e.dead=true;say(r,'tonk',null,e);break}
       if(e.kind==='grease'){if(!k.slow){k.slow=45;k.skid=80;say(r,'puddle',k);heckle(r,k,e.own,0)}continue}
       if(e.kind==='dip'){if(!k.skid){k.skid=75;k.slow=18;k.pop={text:'FREEZING!',from:r.frame};say(r,'puddle',k);heckle(r,k,e.own,0)}continue}
-      if(LK.hurt(r,k,e.kind)){e.dead=true;heckle(r,k,e.own,0);break}
+      if(LK.hurt(r,k,e.kind)){e.dead=true;if(e.kind==='gull'&&e.own.player>=0)coin(r,e.own,3);heckle(r,k,e.own,0);break}
     }
   }
   // An open taxi door blocks the lane on one side of him.
@@ -302,7 +319,7 @@ function things(r){
   // A keg clears chips off the road.
   for(const e of r.ents)if(e.bounce!==undefined&&!e.dead)for(const q of r.ents)if(q!==e&&!q.dead&&q.kind!=='gull'&&near(e,q,9)){q.dead=true;if(q.bounce!==undefined)e.dead=true}
   r.ents=r.ents.filter(e=>!e.dead)
-  for(const c of t.coins)if(c.on)for(const k of r.humans)if(!k.fall&&!k.finish&&k.z<9&&near(c,k,11)){c.on=false;k.coins=Math.min(99,k.coins+1);say(r,'coin',k)}
+  for(const c of t.coins)if(c.on)for(const k of r.humans)if(!k.fall&&!k.finish&&k.z<9&&near(c,k,11)){c.on=false;coin(r,k)}
   for(const q of t.panels){
     if(!q.on){if(--q.back<=0){q.on=true;t.paintPanel(q)}continue}
     for(const k of r.humans)if(!r.solo&&!k.item&&!k.roul&&!k.fall&&k.z<2&&Math.abs(q.x-k.x)<15&&Math.abs(q.y-k.y)<15){q.on=false;q.back=540;t.paintPanel(q);k.roul=110;k.lucky=false;say(r,'panel',k);break}
@@ -313,7 +330,7 @@ function things(r){
     for(const k of r.karts)if(!k.fall&&!k.bye&&k.z<(p.large?16:9)&&near(p,k,p.large?17:10)){
       if(p.kind==='fruit'){LK.hurt(r,k,'fruit');continue}
       const dx=k.x-p.x,dy=k.y-p.y,d=Math.hypot(dx,dy)||1,hit=Math.max(.6,k.v)
-      if(!p.wob){k.kx+=dx/d*hit*.95;k.ky+=dy/d*hit*.95;if(!k.money)k.v*=.55;k.slide=0;p.wob=26;say(r,'post',k);upset(r,k,Math.sign(-Math.sin(k.a)*dx+Math.cos(k.a)*dy)||1,hit*.4)}
+      if(!p.wob){k.kx+=dx/d*hit*.95;k.ky+=dy/d*hit*.95;if(!k.money)k.v*=.55;k.slide=0;p.wob=26;say(r,'post',k);drain(r,k,P.wall[r.cls]);upset(r,k,Math.sign(-Math.sin(k.a)*dx+Math.cos(k.a)*dy)||1,hit*.4)}
       k.x=p.x+dx/d*(p.large?17.2:10.2);k.y=p.y+dy/d*(p.large?17.2:10.2)
     }
   }
@@ -433,7 +450,7 @@ LK.think=(r,k,o={})=>{
   // Hop a gap at full pelt.
   for(const j of t.jumps)if((j-k.idx+N)%N<30)I.gas=true
   if(surf===S.WALL)I.gas=true
-  if(o.items&&k.item&&!k.roul&&r.frame%50===0)I.item=true
+  if(o.items&&!k.roul&&r.frame%50===0&&(k.item||k.power>58&&Math.abs(bend)<.003))I.item=true
   return I
 }
 function cpuMind(r,k){
@@ -446,9 +463,11 @@ function cpuMind(r,k){
     if(gap>45)p*=1-Math.min(.11,(gap-45)*.0007)
     // No catching up by magic: a lead is only lost by mistakes and items.
     // And nobody chasing you out-drags you on engine alone, however fast their kart is.
-    if(gap<-20)p=Math.min(p,lead.stat.top*.965/k.stat.top)
+    // The two named rivals close in on a leader, then lose the extra pace once they reach the bumper:
+    // they can sit behind you all day, but to get past they need your mistake. Everyone else just drives.
+    if(gap<-14)p=k.slot<2?lead.stat.top*(1+.009*Math.min(10,lead.coins))/1.045*(gap<-28-k.slot*16?P.chase[r.cls]:.985)/k.stat.top:Math.min(p,lead.stat.top*.965/k.stat.top)
   }
-  k.pace=p*(1-Math.min(.16,.05*k.rescues))   // once they have fallen in, they mind themselves
+  k.pace=p*(lead?Math.min(r.cls?2:1,LK.HEAT[r.track.number]??1):1)*(1-Math.min(.16,.05*k.rescues))   // once they have fallen in, they mind themselves
   // One signature move each, on a timer, and only when there is somebody to annoy.
   // They show you what they are holding for about a second before they use it.
   if(k.hold&&(k.spin||k.fall||k.finish))k.hold=null
@@ -457,8 +476,9 @@ function cpuMind(r,k){
     k.cool=20
     const id=k.next||(k.next=r.rand()<.5?DRIVERS[k.d].move:['banana','lemonade','banana','tea','spice'][r.rand()*5|0])
     const gap=h=>k.prog-h.prog,want=TRAIL.has(id)?h=>gap(h)>4&&gap(h)<45:id==='door'?h=>gap(h)>0&&gap(h)<20:THROW.has(id)?h=>gap(h)<-7&&gap(h)>-34:h=>Math.abs(gap(h)+20)<50
-    const h=r.humans.find(h=>!h.finish&&!h.fall&&!h.bye&&!h.spin&&want(h))
-    if(h&&(id!=='dash'&&id!=='tea'||Math.abs(r.track.lb[k.idx])<.004)){k.hold={id,h,t:62};k.next=null;k.cool=(840+r.rand()*600)*r.C.rest}
+    const h=r.humans.find(h=>!h.finish&&!h.fall&&!h.bye&&!h.spin&&r.frame>h.calm&&want(h))
+    if(h&&(id!=='dash'&&id!=='tea'||Math.abs(r.track.lb[k.idx])<.004)){k.hold={id,h,t:62};h.calm=r.frame+P.calm[r.cls];   // one at a time, lads
+      k.next=null;k.cool=(840+r.rand()*600)*r.C.rest}
   }
 }
 const TRAIL=new Set(['banana','bone','cone','bale','grease','dip']),THROW=new Set(['lemonade','sliotar','teacup','handbag','delivery'])
@@ -478,7 +498,7 @@ LK.step=r=>{
   if(f<=GO){
     for(const k of r.karts)if(k.player>=0){
       if(k.inp.gas)k.held++;else k.held=0
-      if(f===GO){if(k.held>=10&&k.held<=38){k.boost=62;say(r,'rocket',k)}else if(k.held>95){k.stall=58;say(r,'wheelspin',k)}}
+      if(f===GO){if(k.held>=10&&k.held<=38){k.boost=62;say(r,'rocket',k)}else if(k.held>95){k.stall=25;say(r,'wheelspin',k)}}
     }
     things(r)
     if(f<GO)return
@@ -486,7 +506,7 @@ LK.step=r=>{
   for(const k of r.karts){
     if(k.auto)cpuMind(r,k)
     else if(k.finish){LK.think(r,k);k.pace=.8}
-    else if(k.inp.item){if(k.roul>1&&k.roul<80)k.roul=1;else LK.useItem(r,k)}
+    else if(k.inp.item){if(k.roul>1&&k.roul<80)k.roul=1;else if(k.item)LK.useItem(r,k);else LK.zap(r,k)}
     drive(r,k)
     k.inp.hop=k.inp.item=false
   }
